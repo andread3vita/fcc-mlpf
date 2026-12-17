@@ -49,11 +49,13 @@ mean something else in the ML literature.
   `--detector`; the hit-provenance rule is documented in `genfit/README.md`.
 - **[T] model**: TrackFormer (HEPTv2-style, arXiv:2606.20437), transformer encoder (full
   attention; `--attn lsh` as fallback) and slot decoder, d = 128, 1.4M parameters; losses:
-  Hungarian-matched focal and Dice, slot activity, background, InfoNCE. 34 detector-blind
+  Hungarian-matched focal and Dice, slot activity, background, InfoNCE. 26 detector-blind
   features per hit, no detector token: identity only through the modality flag and the
   detector-global role one-hot, with the vertex roles shared by CLD and IDEA. The feature table
   with its origin column is in `pipeline/pretrain/tracking/README.md`; the truth-leakage audit
-  of the features (2026-10-13) is clean.
+  of the features (2026-10-13) is clean. Not features (2026-12-17): the energy deposit (not
+  smeared by the digitizers, so the simulated value), the drift left/right candidate points (one
+  conventional point pair on the drift circle) and the cluster count; models up to v3 used 34.
 - **Splits**: the held-out set is the first 10% of the sorted chunks of each dataset
   (`--test-first N` for one dataset, `--test-frac 0.1` for several, applied per glob). No third
   split; "validation" means this held-out set.
