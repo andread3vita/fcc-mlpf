@@ -129,8 +129,13 @@ def write_events(path, events, meta, row_group_size=25):
     meta = dict(meta, stages=",".join(g for g in STAGE_GROUPS if has[g]))
     data = {}
     for c in cols:
-        dt = np.int64 if c in INT_COLS else np.float32
-        data[c] = ak.Array([np.asarray(e[c], dtype=dt) for e in events])
+        # one flat array plus counts per column (ak.Array of a list of arrays iterated every
+        # element: most of the conversion time). Floats are rounded to float32 and stored as
+        # float64, which is what that element-wise construction wrote; files stay identical.
+        parts = [np.asarray(e[c]) for e in events]
+        flat = np.concatenate(parts) if parts else np.zeros(0)
+        flat = flat.astype(np.int64) if c in INT_COLS else flat.astype(np.float32).astype(np.float64)
+        data[c] = ak.unflatten(flat, np.array([len(p) for p in parts], np.int64))
     table = pa.table({c: ak.to_arrow(v, extensionarray=False) for c, v in data.items()})
     table = table.replace_schema_metadata({k: str(v) for k, v in meta.items()})
     codec = _best_codec()

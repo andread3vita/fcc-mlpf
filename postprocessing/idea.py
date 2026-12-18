@@ -77,9 +77,24 @@ def main():
         sys.exit(f"input lacks fcc-mlpf enriched columns {missing} -- "
                  f"regenerate with production/idea/src/process_tree.py")
     src_cols = [c for c in t.column_names if c not in ("event_number", "n_hit", "n_part", "file_number")]
+    # every column is read once as flat numpy values plus event offsets; per-event .as_py()
+    # converted each hit to a Python object (two thirds of the conversion time on IDEA tt).
+    # Values are widened to float64 / int64, the dtypes that np.asarray(.as_py()) gave.
+    flat = {}
+    for c in src_cols:
+        a = t.column(c).combine_chunks()
+        a = getattr(a, "storage", a)                     # awkward extension types
+        vals = a.flatten()
+        vals = getattr(vals, "storage", vals).to_numpy(zero_copy_only=False)
+        if vals.dtype.kind == "f":
+            vals = vals.astype(np.float64)
+        elif vals.dtype.kind in "iu":
+            vals = vals.astype(np.int64)
+        offs = np.concatenate([[0], np.cumsum(a.value_lengths().to_numpy(zero_copy_only=False))])
+        flat[c] = (vals, offs)
     events = []
     for i in range(t.num_rows):
-        g = {c: np.asarray(t.column(c)[i].as_py()) for c in src_cols}
+        g = {c: v[o[i]:o[i + 1]] for c, (v, o) in flat.items()}
         events.append(convert_event(g))
     meta = dict(schema_version=SCHEMA_VERSION, detector=args.detector, B_tesla=args.b_tesla,
                 stack=stack, source=f"idea.py<-{os.path.basename(args.input)}")

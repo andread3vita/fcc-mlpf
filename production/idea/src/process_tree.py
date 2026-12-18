@@ -383,14 +383,17 @@ def append_event(columns, values, event_number, n_hits, n_particles):
 
 
 def make_arrow_table(columns, file_number):
-    events = ak.Array(columns)
-    for name in ("event_number", "n_hit", "n_part"):
-        events = ak.with_field(events, ak.values_astype(events[name], np.int32), name)
+    # LOCAL MODIFICATION (fcc-mlpf): each jagged field is built from one concatenated array and
+    # its counts; ak.Array(columns) iterated every value (most of the converter's time on IDEA
+    # tt). Same types and values as before.
+    fields = {name: np.asarray(columns[name], dtype=np.int32)
+              for name in ("event_number", "n_hit", "n_part")}
     for name in VECTOR_FIELDS:
-        events = ak.with_field(events, ak.values_astype(events[name], np.float32), name)
-    events = ak.with_field(
-        events, np.full(len(events), file_number, dtype=np.int32), "file_number"
-    )
+        parts = columns[name]
+        flat = np.concatenate(parts) if parts else np.zeros(0, np.float32)
+        fields[name] = ak.unflatten(flat.astype(np.float32), np.array([len(x) for x in parts], np.int64))
+    fields["file_number"] = np.full(len(columns["event_number"]), file_number, dtype=np.int32)
+    events = ak.zip(fields, depth_limit=1)
     return ak.to_arrow_table(events, extensionarray=True)
 
 
