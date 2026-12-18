@@ -124,8 +124,8 @@ not smeared by the digitizers, so it is the simulated value rather than a measur
 left and right candidate points of a drift-chamber hit are one pair of points on the drift
 circle, along a direction perpendicular to the wire that is fixed by convention rather than by
 the track; the measurement is the whole circle, which the wire point, the wire direction and
-the drift distance describe completely. The cluster count was removed together with them. The
-columns remain in the canonical files.
+the drift distance describe completely. The cluster count was removed together with them. None
+of the three is written to the canonical files from schema version 0.4 on.
 
 | index | feature | origin | CLD silicon | IDEA silicon (vertex, wrapper) | IDEA drift chamber | notes |
 |---:|---|---|---|---|---|---|

@@ -15,8 +15,11 @@ import awkward as ak
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-SCHEMA_VERSION = "0.3"            # 0.3 = 0.2 + the optional calorimeter group (chit_*, clink_*)
-COMPATIBLE_VERSIONS = ("0.2", "0.3")
+SCHEMA_VERSION = "0.4"            # 0.4 = 0.3 without the tracker-hit columns the model does not read
+#                                   (energy deposit and its error, time, drift left/right points, cluster
+#                                   count); 0.3 = 0.2 + the optional calorimeter group (chit_*, clink_*).
+#                                   Older files carry a superset of the 0.4 columns and stay valid.
+COMPATIBLE_VERSIONS = ("0.2", "0.3", "0.4")
 
 ROLES = {0: "vtx-barrel", 1: "vtx-endcap", 2: "inner-barrel", 3: "inner-endcap",
          4: "outer-barrel", 5: "outer-endcap", 6: "drift-chamber",
@@ -28,13 +31,9 @@ CALO_ROLES = {0: "ecal-barrel", 1: "ecal-endcap", 2: "hcal-barrel", 3: "hcal-end
 CALO_MODALITIES = {0: "sampling-si-w", 1: "sampling-scint-steel", 2: "muon-chamber"}
 
 THIT = ["thit_x", "thit_y", "thit_z", "thit_role", "thit_modality",
-        "thit_edep", "thit_edep_err", "thit_time",
         "thit_du", "thit_dv", "thit_dw",
         "thit_wire_stereo", "thit_wire_azim", "thit_drift", "thit_drift_err",
         "thit_alongwire_err",
-        "thit_left_x", "thit_left_y", "thit_left_z",
-        "thit_right_x", "thit_right_y", "thit_right_z",
-        "thit_nclusters",
         "thit_mc", "thit_secondary", "thit_overlay",
         "thit_true_x", "thit_true_y", "thit_true_z",
         "thit_true_px", "thit_true_py", "thit_true_pz", "thit_pathlen"]
@@ -48,7 +47,7 @@ CHIT = ["chit_x", "chit_y", "chit_z", "chit_e", "chit_time", "chit_role", "chit_
 CLINK = ["clink_hit", "clink_mc", "clink_frac"]
 CALO = CHIT + CLINK + ["mc_calomother"]
 INT_COLS = {"thit_role", "thit_modality", "thit_mc", "thit_secondary", "thit_overlay",
-            "thit_nclusters", "mc_pdg", "mc_genstatus", "mc_simstatus", "mc_parent",
+            "mc_pdg", "mc_genstatus", "mc_simstatus", "mc_parent",
             "bhit_track", "btrack_mc",
             "chit_role", "chit_modality", "chit_layer", "chit_mc", "chit_pandora",
             "clink_hit", "clink_mc", "mc_calomother"}

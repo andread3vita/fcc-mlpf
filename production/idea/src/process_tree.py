@@ -43,6 +43,7 @@ HIT_FIELDS = (
     # Andrea's engineered representation (L/R, cluster_count) AND the underlying raw
     # quantities + uncertainties (CLD-parity feature set; needed for ambiguity-aware
     # models and the weighted track fit).  Zero where not applicable to a hit type.
+    "drift_distance",        # DCH: distanceToWire                 (planar: 0)
     "drift_dist_err",        # DCH: distanceToWireError            (planar: 0)
     "pos_along_wire_err",    # DCH: positionAlongWireError         (planar: 0)
     "wire_stereo",           # DCH: wireStereoAngle [rad]          (planar: 0)
@@ -223,6 +224,7 @@ def extract_drift_hits(event, metadata, values, hit_mc_indices):
         values["phi"].append(decoder.get(cell_id, "nphi"))
         values["stereo"].append(decoder.get(cell_id, "stereosign"))
         # LOCAL MODIFICATION (fcc-mlpf): raw drift-measurement quantities + uncertainties
+        values["drift_distance"].append(drift_distance)
         values["drift_dist_err"].append(float(digi_hit.getDistanceToWireError()))
         values["pos_along_wire_err"].append(float(digi_hit.getPositionAlongWireError()))
         values["wire_stereo"].append(wire_stereo)
@@ -293,6 +295,7 @@ def extract_planar_hits(event, values, hit_mc_indices):
             values["phi"].append(0)
             values["stereo"].append(0)
             # LOCAL MODIFICATION (fcc-mlpf): uncertainties + role (CLD-parity features)
+            values["drift_distance"].append(0.0)
             values["drift_dist_err"].append(0.0)
             values["pos_along_wire_err"].append(0.0)
             values["wire_stereo"].append(0.0)
