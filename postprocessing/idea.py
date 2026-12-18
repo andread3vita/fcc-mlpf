@@ -8,7 +8,7 @@ rejected. The graph columns the model does not read (energy deposit, time, left/
 cluster count, cell identifiers) are not copied.
 
 Usage:  python idea.py Graphs_X.parquet out_canonical.parquet \
-            [--detector IDEA_o1_v4] [--b-tesla 2.0] [--stack sw-nightlies-2026-09-13]
+            (--lcg Tue | --spack 2026-09-13) [--detector IDEA_o1_v4] [--b-tesla 2.0]
 """
 import argparse
 import os
@@ -18,7 +18,7 @@ import numpy as np
 import pyarrow.parquet as pq
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schema import write_events, SCHEMA_VERSION
+from schema import write_events, SCHEMA_VERSION, add_stack_args, stack_label
 
 REQUIRED_ENRICHED = ["drift_distance", "drift_dist_err", "pos_along_wire_err", "wire_stereo",
                      "wire_azimuthal", "hit_du", "hit_dv", "hit_dw", "hit_role",
@@ -67,8 +67,9 @@ def main():
     ap.add_argument("input"); ap.add_argument("output")
     ap.add_argument("--detector", default="IDEA_o1_v4")
     ap.add_argument("--b-tesla", type=float, default=2.0)
-    ap.add_argument("--stack", default="sw-nightlies")
+    add_stack_args(ap)
     args = ap.parse_args()
+    stack = stack_label(args.lcg, args.spack)
 
     t = pq.read_table(args.input)
     missing = [c for c in REQUIRED_ENRICHED if c not in t.column_names]
@@ -81,7 +82,7 @@ def main():
         g = {c: np.asarray(t.column(c)[i].as_py()) for c in src_cols}
         events.append(convert_event(g))
     meta = dict(schema_version=SCHEMA_VERSION, detector=args.detector, B_tesla=args.b_tesla,
-                stack=args.stack, source=f"idea.py<-{os.path.basename(args.input)}")
+                stack=stack, source=f"idea.py<-{os.path.basename(args.input)}")
     n = write_events(args.output, events, meta)
     print(f"wrote {args.output}: {n} events, {sum(len(e['thit_x']) for e in events)} hits")
 

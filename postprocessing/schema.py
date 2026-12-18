@@ -8,6 +8,7 @@ column registry + parquet writer + audit. Framework-free (numpy/awkward/pyarrow 
 
 CLI:  python schema.py FILE.parquet [...]   # audit; exit 1 on any problem
 """
+import os
 import sys
 
 import numpy as np
@@ -55,6 +56,43 @@ META_KEYS = ["schema_version", "detector", "B_tesla", "stack", "source"]
 # stage column groups (the MC block is always present); metadata key "stages" lists the
 # groups a file carries ("T", "C", "T,C"); files written before v0.3 carry T only
 STAGE_GROUPS = {"T": THIT, "C": CALO}
+
+
+# The Key4hep nightlies are named in two ways: the LCG devkey-head views by a weekday (rebuilt
+# every week, so the build date is read from the view), the spack nightlies by a date.
+LCG_VIEWS = "/cvmfs/sft-nightlies.cern.ch/lcg/views/devkey-head"
+LCG_DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+
+
+def add_stack_args(ap, allow_label=False):
+    """--lcg DAY | --spack DATE (| --stack LABEL if allow_label): the stack of the conversion,
+    one required. allow_label: a free provenance label, for a release run without Key4hep."""
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--lcg", metavar="DAY", choices=LCG_DAYS,
+                   help="LCG devkey-head nightly view of DAY (setup.sh --lcg -r DAY)")
+    g.add_argument("--spack", metavar="YYYY-MM-DD", help="spack nightly of that date (setup.sh --spack -r DATE)")
+    if allow_label:
+        g.add_argument("--stack", metavar="LABEL", help="free label (a stable release, e.g. key4hep-2026-04-08)")
+
+
+def stack_label(lcg=None, spack=None, stack=None):
+    """Provenance label of the stack; --lcg and --spack must match the environment
+    (KEY4HEP_STACK, set by the Key4hep setup script)."""
+    import datetime
+    if stack:
+        return stack
+    env = os.environ.get("KEY4HEP_STACK", "")
+    if lcg:
+        view = os.environ.get("LCG_VIEW_DIR", "")
+        if f"{LCG_VIEWS}/{lcg}/" not in env or not view:
+            raise SystemExit(f"--lcg {lcg}: the environment is not the LCG {lcg} view (KEY4HEP_STACK="
+                             f"{env or 'unset'}); source /cvmfs/sw-nightlies.hsf.org/key4hep/setup.sh --lcg -r {lcg}")
+        build = datetime.date.fromtimestamp(os.stat(view).st_mtime).isoformat()
+        return f"lcg devkey-head {lcg} (build {build})"
+    if f"/key4hep/releases/{spack}/" not in env:
+        raise SystemExit(f"--spack {spack}: the environment is not the spack nightly {spack} (KEY4HEP_STACK="
+                         f"{env or 'unset'}); source /cvmfs/sw-nightlies.hsf.org/key4hep/setup.sh --spack -r {spack}")
+    return f"spack nightly {spack}"
 
 
 def parse_stages(s):

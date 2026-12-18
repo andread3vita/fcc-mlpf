@@ -162,9 +162,10 @@ READMEs and docs follow the user's papers (e.g. arXiv:2606.14373):
   `run_pf.sh`, `mask3d/` (ported from mlpf; parts derive from hepattn, GPL-3.0).
 - `pipeline/finetune/`: planned.
 - `docs/acat2027_abstract.md` (the target), `docs/results.md` (the results log).
-- Pinned stacks: CLD production = key4hep 2026-04-08; IDEA and Genfit = nightly 2026-10-04
-  (`--spack -r`). Nightlies are removed from cvmfs after weeks; re-pin deliberately and record
-  it.
+- Pinned stacks: CLD production = key4hep 2026-04-08; IDEA conversion = the LCG devkey-head
+  nightly view of Tuesday (`--lcg -r Tue`, build 2026-12-15; user, 2026-12-18); Genfit = nightly
+  2026-10-04 (`--spack -r`, no longer on cvmfs). Nightlies are removed from cvmfs after weeks
+  and the weekday LCG views are rebuilt every week; re-pin deliberately and record it.
 
 ## Pitfalls that already cost time
 

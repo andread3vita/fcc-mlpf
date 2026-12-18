@@ -26,11 +26,19 @@ python cld.py REC1.edm4hep.root [REC2 ...] out.parquet --detector CLD_o2_v08 \
     --stack key4hep-2026-04-08 --stages T,C
 
 # IDEA o1: from a digi file in one step (needs a key4hep environment for podio)
-./idea_digi_to_parquet.sh digi.root out.parquet --stack sw-nightlies-2026-09-13
+source /cvmfs/sw-nightlies.hsf.org/key4hep/setup.sh --lcg -r Tue
+./idea_digi_to_parquet.sh digi.root out.parquet --lcg Tue
 
 # audit any result
 python schema.py out.parquet
 ```
+
+The IDEA adapter names its stack as the Key4hep setup script does, because the two kinds of
+nightly are named differently: `--lcg DAY` for the LCG devkey-head view of a weekday, which is
+rebuilt every week and is therefore recorded with the build date of the view, and `--spack DATE`
+for a spack nightly. The adapter checks the name against the sourced environment
+(`KEY4HEP_STACK`) and refuses a mismatch. The CLD adapter records the production release as a
+label (`--stack`).
 
 The IDEA conversion runs in two steps internally: the vendored converter
 (`production/idea/src/process_tree.py`) writes A. De Vita's graph parquet, and `idea.py`
